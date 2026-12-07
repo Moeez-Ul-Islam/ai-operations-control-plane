@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AuthShell } from "@/components/shell";
 import { neonClient } from "@/lib/neon/browser";
 
 export default function ResetPasswordPage() {
@@ -64,10 +65,10 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="login-shell">
+    <AuthShell>
       <section className="card login-card">
         <p className="eyebrow">Neon Auth</p>
-        <h1>Reset password.</h1>
+        <h1>Reset password</h1>
         <p className="muted">Choose a new password for your account.</p>
 
         {complete ? (
@@ -102,13 +103,13 @@ export default function ResetPasswordPage() {
               <button type="submit" disabled={!tokenChecked || !token || busy}>
                 {busy ? "Working..." : "Reset password"}
               </button>
-              <Link className="text-link" href="/login">Back to login</Link>
             </div>
+            <p className="auth-switch"><Link className="text-link" href="/login">Back to login</Link></p>
           </form>
         )}
 
-        {message && !complete ? <p className="notice-box">{message}</p> : null}
+        {message && !complete ? <p className="notice-box" role="status">{message}</p> : null}
       </section>
-    </main>
+    </AuthShell>
   );
 }

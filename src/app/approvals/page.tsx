@@ -14,9 +14,9 @@ export default function ApprovalsPage() {
     (payload) => (Array.isArray(payload.approvals) ? payload.approvals.map(normalizeApproval) : []),
   );
   return (
-    <Shell title="Approval Inbox">
+    <Shell title="Approval Inbox" description="Decide only the exact draft shown. Nothing is sent without your approval.">
       <DataSourceBanner resource={resource} />
-      <p className="muted">Approve or reject only the exact draft shown. Approval records an outbox event with execution disabled. No real email is sent.</p>
+      <p className="intro-note">Approval records an outbox event with execution disabled. No real email is sent.</p>
       {resource.loading && resource.source === "loading" ? <LoadingCards /> : resource.data.length === 0 ? (
         <EmptyState title="Nothing awaiting approval" body={resource.live ? "No live drafts are waiting for a decision in this workspace." : "No seed drafts are waiting for approval."} />
       ) : (
@@ -30,8 +30,8 @@ export default function ApprovalsPage() {
                 </span>
                 <StatusPill status={item.status} />
               </div>
-              {item.draftBody ? <p className="muted pre-wrap">{item.draftBody}</p> : null}
-              {item.draftHash ? <p className="muted small">Exact draft hash: <code>{item.draftHash}</code></p> : null}
+              {item.draftBody ? <div className="draft-box"><h3>Exact draft</h3><p className="muted pre-wrap" style={{ margin: 0 }}>{item.draftBody}</p></div> : null}
+              {item.draftHash ? <p className="hash-line"><span>Exact draft hash</span><code>{item.draftHash}</code></p> : null}
               <p><Link className="text-link" href={`/tasks/${item.id}`}>Open task detail</Link></p>
               <ApprovalActions item={item} live={resource.live} onDone={resource.refresh} />
             </article>

@@ -14,9 +14,9 @@ export default function DlqPage() {
     (payload) => (Array.isArray(payload.deadLetterItems) ? payload.deadLetterItems.map(normalizeDeadLetterItem) : []),
   );
   return (
-    <Shell title="Dead Letter Queue">
+    <Shell title="Dead Letter Queue" description="Failed work stays isolated here until a safe retry is approved.">
       <DataSourceBanner resource={resource} />
-      <p className="muted">Failed work is isolated here. Safe retry requires a recorded reason and the same idempotency keys.</p>
+      <p className="intro-note">Safe retry requires a recorded reason and the same idempotency keys.</p>
       {resource.loading && resource.source === "loading" ? <LoadingCards /> : resource.data.length === 0 ? (
         <EmptyState title="Dead-letter queue is empty" body={resource.live ? "No live dead-letter items exist in this workspace." : "No seed dead-letter items are available."} />
       ) : (

@@ -33,7 +33,7 @@ export default function TaskDetailPage() {
   const task = detail?.task;
 
   return (
-    <Shell title={task?.company ?? "Task Detail"}>
+    <Shell title={task?.company ?? "Task Detail"} description={task ? `${task.contact}${task.email ? ` · ${task.email}` : ""}` : "Evidence, draft, decisions and audit history for one task."}>
       <DataSourceBanner resource={resource} />
       {resource.loading && resource.source === "loading" ? <LoadingCards /> : !detail || !task ? (
         <EmptyState
@@ -44,22 +44,24 @@ export default function TaskDetailPage() {
         />
       ) : (
         <>
-          <section className="grid">
-            <article className="card"><p className="muted">Status</p><StatusPill status={task.status} /></article>
-            <article className="card"><p className="muted">Verifier score</p><div className="metric">{task.verifierScore ?? "—"}</div></article>
-            <article className="card"><p className="muted">Contact</p><strong>{task.contact}</strong><br /><span className="muted">{task.email || "No email recorded"}</span></article>
-            <article className="card"><p className="muted">Priority</p><div className="metric small-metric">{task.priority}</div></article>
+          <section className="detail-grid">
+            <article className="card detail-card"><p className="detail-label">Status</p><StatusPill status={task.status} /></article>
+            <article className="card detail-card"><p className="detail-label">Verifier score</p><div className="score-ring"><strong>{task.verifierScore ?? "—"}</strong><span>/ 100</span></div></article>
+            <article className="card detail-card"><p className="detail-label">Contact</p><div className="detail-value">{task.contact}</div><span className="muted small">{task.email || "No email recorded"}</span></article>
+            <article className="card detail-card"><p className="detail-label">Priority</p><div className="metric small-metric">{task.priority}</div></article>
           </section>
 
-          <article className="card" style={{ marginTop: 18 }}>
+          <article className="card content-card">
             <h2>Task summary</h2>
             <p className="muted pre-wrap">{task.summary}</p>
             {task.draftSubject ? (
               <>
-                <h2>Exact draft</h2>
-                <p><strong>{task.draftSubject}</strong></p>
-                <p className="muted pre-wrap">{task.draftBody}</p>
-                {task.draftHash ? <p className="muted small">Draft hash: <code>{task.draftHash}</code></p> : null}
+                <div className="draft-box">
+                  <p className="detail-label">Exact draft</p>
+                  <h3>{task.draftSubject}</h3>
+                  <p className="muted pre-wrap" style={{ margin: 0 }}>{task.draftBody}</p>
+                </div>
+                {task.draftHash ? <p className="hash-line"><span>Draft hash</span><code>{task.draftHash}</code></p> : null}
                 {task.status === "AWAITING_APPROVAL" ? (
                   <ApprovalActions item={normalizeApproval(task)} live={resource.live} onDone={resource.refresh} />
                 ) : null}
@@ -68,7 +70,7 @@ export default function TaskDetailPage() {
           </article>
 
           {detail.deadLetterItems.length > 0 ? (
-            <section className="stack" style={{ marginTop: 18 }}>
+            <section className="stack" style={{ marginTop: 22 }}>
               <h2>Dead-letter items</h2>
               {detail.deadLetterItems.map((item) => (
                 <article className="card" key={item.id}>
@@ -82,7 +84,7 @@ export default function TaskDetailPage() {
             </section>
           ) : null}
 
-          <section className="grid" style={{ marginTop: 18 }}>
+          <section className="grid" style={{ marginTop: 16 }}>
             <article className="card">
               <h2>Steps</h2>
               {detail.steps.length === 0 ? <p className="muted">No step records yet.</p> : (
@@ -118,7 +120,7 @@ export default function TaskDetailPage() {
             </article>
           </section>
 
-          <article className="card" style={{ marginTop: 18 }}>
+          <article className="card content-card">
             <h2>Task audit</h2>
             {detail.audit.length === 0 ? <p className="muted">No audit events for this task yet.</p> : (
               <ul className="plain-list">

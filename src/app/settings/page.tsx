@@ -1,15 +1,54 @@
-import { Shell } from "@/components/shell";
+import { Icon, Shell } from "@/components/shell";
 import { getEnv, isDatabaseConfigured } from "@/lib/env";
 
 export default function SettingsPage() {
   const env = getEnv();
+  const databaseConfigured = isDatabaseConfigured(env);
+  const settings = [
+    {
+      icon: "audit" as const,
+      title: "Database",
+      body: databaseConfigured
+        ? "PostgreSQL connection is configured for persistent workspace data."
+        : "Not connected. Add DATABASE_URL in .env.local after creating the production database.",
+      badge: databaseConfigured ? "Configured" : "Not configured",
+      tone: databaseConfigured ? "is-success" : "is-warning",
+    },
+    {
+      icon: "shield" as const,
+      title: "Authentication",
+      body: "Neon Auth protects workspace access. Live data loads only after sign-in.",
+      badge: "Neon Auth",
+      tone: "is-info",
+    },
+    {
+      icon: "check" as const,
+      title: "Execution",
+      body: `Real execution is ${env.EXECUTION_ENABLED ? "enabled" : "disabled"}. Test mode is ${env.TEST_MODE ? "on" : "off"}.`,
+      badge: env.EXECUTION_ENABLED ? "Execution on" : "Execution off",
+      tone: env.EXECUTION_ENABLED ? "is-warning" : "is-success",
+    },
+    {
+      icon: "tasks" as const,
+      title: "n8n integration",
+      body: "Production signed job and callback integration is Phase 2. Demo workflows were not modified.",
+      badge: "Phase 2",
+      tone: "",
+    },
+  ];
   return (
-    <Shell title="Settings">
-      <section className="grid">
-        <article className="card"><h2>Database</h2><p className="muted">{isDatabaseConfigured(env) ? "DATABASE_URL is configured." : "Not connected. Add DATABASE_URL in .env.local after creating the production database."}</p></article>
-        <article className="card"><h2>Authentication</h2><p className="muted">`Neon Auth configured: ${env.NEXT_PUBLIC_NEON_AUTH_URL}`</p></article>
-        <article className="card"><h2>Execution</h2><p className="muted">Enabled: {String(env.EXECUTION_ENABLED)} · Test mode: {String(env.TEST_MODE)}</p></article>
-        <article className="card"><h2>n8n</h2><p className="muted">Production signed job/callback integration is Phase 2. Demo workflows were not modified.</p></article>
+    <Shell title="Settings" description="Connection and safety configuration for this workspace.">
+      <section className="settings-grid">
+        {settings.map((setting) => (
+          <article className="card setting-card" key={setting.title}>
+            <span className="setting-icon"><Icon name={setting.icon} size={19} /></span>
+            <div>
+              <h2>{setting.title}</h2>
+              <p className="muted">{setting.body}</p>
+              <span className={`pill ${setting.tone}`}>{setting.badge}</span>
+            </div>
+          </article>
+        ))}
       </section>
     </Shell>
   );

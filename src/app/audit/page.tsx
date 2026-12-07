@@ -13,7 +13,7 @@ export default function AuditPage() {
     (payload) => (Array.isArray(payload.audit) ? payload.audit.map(normalizeAuditItem) : []),
   );
   return (
-    <Shell title="Audit Log">
+    <Shell title="Audit Log" description="An append-only record of workspace decisions and workflow events.">
       <DataSourceBanner resource={resource} />
       {resource.loading && resource.source === "loading" ? <LoadingCards /> : resource.data.length === 0 ? (
         <EmptyState title="No audit events yet" body={resource.live ? "Workspace actions will be recorded here." : "No seed audit events are available."} />

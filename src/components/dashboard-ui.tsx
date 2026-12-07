@@ -4,6 +4,9 @@ import { useState } from "react";
 import { buildApprovalPayload, buildDlqRetryPayload, sourceNotice, type ApprovalItem, type DeadLetterItem } from "@/lib/dashboard";
 import { authenticatedFetch } from "@/lib/neon/browser";
 import type { DashboardResource } from "./use-dashboard-data";
+import Link from "next/link";
+import type { DashboardTask } from "@/lib/dashboard";
+import { Icon, StatusPill } from "./shell";
 
 export function DataSourceBanner<T>({ resource }: { resource: DashboardResource<T> }) {
   const notice = sourceNotice({
@@ -15,8 +18,8 @@ export function DataSourceBanner<T>({ resource }: { resource: DashboardResource<
   });
   return (
     <div className={`source-banner ${resource.live ? "is-live" : "is-seed"}`} role="status">
-      <strong>{resource.loading ? "Loading" : resource.live ? "Live" : "Seed fallback"}</strong>
-      <span>{notice}</span>
+      <span className="dot" aria-hidden="true" /><strong>{resource.loading ? "Loading" : resource.live ? "Live" : "Seed fallback"}</strong>
+      <span className="source-text">{notice}</span>
       <button type="button" className="ghost-button" onClick={resource.refresh} disabled={resource.loading}>
         Refresh
       </button>
@@ -35,6 +38,7 @@ export function LoadingCards() {
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <article className="card empty-state">
+      <div className="empty-icon"><Icon name="inbox" size={22} /></div>
       <h2>{title}</h2>
       <p className="muted">{body}</p>
     </article>
@@ -77,7 +81,7 @@ export function ApprovalActions({ item, live, onDone }: { item: ApprovalItem; li
         <button type="button" disabled={!canAct || busy !== null} onClick={() => void act("approved")}>
           {busy === "approved" ? "Approving..." : "Approve exact draft"}
         </button>
-        <button type="button" className="secondary" disabled={!canAct || busy !== null} onClick={() => void act("rejected")}>
+        <button type="button" className="danger" disabled={!canAct || busy !== null} onClick={() => void act("rejected")}>
           {busy === "rejected" ? "Rejecting..." : "Reject"}
         </button>
       </div>
@@ -125,5 +129,27 @@ export function DlqRetryAction({ item, live, onDone }: { item: DeadLetterItem; l
       {live && item.status !== "open" ? <p className="muted small">This item is {item.status}, so retry is disabled.</p> : null}
       {message ? <p className="notice-box" role="status">{message}</p> : null}
     </div>
+  );
+}
+
+
+function initials(name: string) {
+  return name.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "AI";
+}
+
+export function TaskRow({ task, meta }: { task: DashboardTask; meta?: string }) {
+  return (
+    <Link className="task-row" href={`/tasks/${task.id}`}>
+      <span className="avatar" aria-hidden="true">{initials(task.company)}</span>
+      <span className="task-main">
+        <span className="task-title" style={{ display: "block" }}>{task.company}</span>
+        <span className="task-meta" style={{ display: "block" }}>{meta ?? task.summary}</span>
+      </span>
+      <span className="task-side">
+        <span className="priority">{task.priority} priority</span>
+        <StatusPill status={task.status} />
+        <svg className="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </span>
+    </Link>
   );
 }
