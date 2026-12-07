@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { PipelineBars, PressureStrip, WorkflowDonut } from "@/components/charts";
-import { DataSourceBanner, EmptyState, LoadingCards, TaskRow } from "@/components/dashboard-ui";
+import { DataSourceBanner, DemoDataButton, EmptyState, LoadingCards, TaskRow } from "@/components/dashboard-ui";
 import { Shell } from "@/components/shell";
 import { useDashboardResource } from "@/components/use-dashboard-data";
 import { normalizeTask, summarizeTasks } from "@/lib/dashboard";
@@ -50,7 +50,9 @@ export default function OverviewPage() {
             <Link className="text-link" href="/tasks">View all tasks →</Link>
           </div>
           {resource.data.length === 0 ? (
-            <EmptyState title="No tasks yet" body={resource.live ? "This workspace has no tasks yet. New tasks will appear here after intake." : "No seed tasks are available."} />
+            <EmptyState title="No tasks yet" body={resource.live ? "This workspace has no tasks yet. Add clearly synthetic demo data to preview approvals, charts, the DLQ and the audit log." : "No seed tasks are available."}>
+              {resource.live ? <DemoDataButton onDone={resource.refresh} /> : null}
+            </EmptyState>
           ) : (
             <section className="panel-list" aria-label="Recent tasks">
               {resource.data.map((task) => <TaskRow task={task} key={task.id} />)}

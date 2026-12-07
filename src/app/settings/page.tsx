@@ -1,3 +1,4 @@
+import { DemoDataButton } from "@/components/dashboard-ui";
 import { Icon, Shell } from "@/components/shell";
 import { getEnv, isDatabaseConfigured } from "@/lib/env";
 
@@ -49,6 +50,14 @@ export default function SettingsPage() {
             </div>
           </article>
         ))}
+        <article className="card setting-card">
+          <span className="setting-icon"><Icon name="tasks" size={19} /></span>
+          <div>
+            <h2>Demo data</h2>
+            <p className="muted">Seed clearly synthetic records into your signed-in workspace for walkthroughs and recordings. No real email is sent and execution stays off.</p>
+            <DemoDataButton />
+          </div>
+        </article>
       </section>
     </Shell>
   );

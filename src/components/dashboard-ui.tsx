@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { buildApprovalPayload, buildDlqRetryPayload, sourceNotice, type ApprovalItem, type DeadLetterItem } from "@/lib/dashboard";
-import { authenticatedFetch } from "@/lib/neon/browser";
+import { authenticatedFetch, getNeonAccessToken } from "@/lib/neon/browser";
 import type { DashboardResource } from "./use-dashboard-data";
 import Link from "next/link";
 import type { DashboardTask } from "@/lib/dashboard";
@@ -35,12 +35,13 @@ export function LoadingCards() {
   );
 }
 
-export function EmptyState({ title, body }: { title: string; body: string }) {
+export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
     <article className="card empty-state">
       <div className="empty-icon"><Icon name="inbox" size={22} /></div>
       <h2>{title}</h2>
       <p className="muted">{body}</p>
+      {children}
     </article>
   );
 }
@@ -50,6 +51,55 @@ async function postJson(path: string, payload: unknown) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || body.error || `Request failed (${response.status})`);
   return body;
+}
+
+export function DemoDataButton({ onDone }: { onDone?: () => void }) {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getNeonAccessToken()
+      .then((token) => { if (!cancelled) setSignedIn(Boolean(token)); })
+      .catch(() => { if (!cancelled) setSignedIn(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  async function addDemoData() {
+    setBusy(true);
+    setMessage("");
+    setFailed(false);
+    try {
+      const result = await postJson("/api/demo-data", {});
+      setMessage(result.created > 0
+        ? "Synthetic demo data added to this workspace. No real email was sent."
+        : "Demo data is already in this workspace. Nothing was duplicated.");
+      onDone?.();
+    } catch (error) {
+      setFailed(true);
+      setMessage(error instanceof Error ? error.message : "Could not add demo data.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="demo-data-block">
+      <div className="actions">
+        <button type="button" disabled={busy || signedIn !== true} onClick={() => void addDemoData()}>
+          {busy ? "Adding demo data..." : "Add demo data"}
+        </button>
+      </div>
+      <p className="muted small demo-data-note">
+        {signedIn === false
+          ? "Sign in to add clearly synthetic demo records to your workspace."
+          : "Adds clearly synthetic tasks, drafts, charts data, a DLQ item and audit events. Safe to click again, it will not duplicate."}
+      </p>
+      {message ? <p className="notice-box" role={failed ? "alert" : "status"}>{message}</p> : null}
+    </div>
+  );
 }
 
 export function ApprovalActions({ item, live, onDone }: { item: ApprovalItem; live: boolean; onDone: () => void }) {

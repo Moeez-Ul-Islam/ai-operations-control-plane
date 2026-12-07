@@ -248,6 +248,9 @@ td:first-child{color:var(--ink);font-weight:600}
 .field-label input:disabled,.login-form input:disabled{background:var(--panel-2);color:var(--muted);cursor:not-allowed}
 .notice-box{margin-top:16px;border-left:2px solid var(--accent-line);padding:4px 0 4px 16px;
   color:var(--ink-2);line-height:1.55;font-size:.92rem}
+.demo-data-block{margin-top:20px}
+.demo-data-note{margin:10px 0 0;max-width:560px}
+.demo-data-block .notice-box{max-width:560px}
 
 /* Auth */
 .auth-shell{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1.05fr .95fr}
