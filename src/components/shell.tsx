@@ -100,17 +100,16 @@ export function Shell({ title, description, children }: { title: string; descrip
             })}
           </nav>
         </div>
-        <div className="sidebar-card">
-          <h2>Safe by default</h2>
-          <p>Live workspace data loads after Neon sign-in. Seed fallback is always labelled on each page.</p>
+        <div className="sidebar-foot">
           <div className="safety-row"><span className="dot" /> Test mode · execution off</div>
+          <p>Seed fallback is always labelled.</p>
         </div>
       </aside>
       <div className="main-wrap">
         <main>
           <header className="page-head">
             <div>
-              <p className="eyebrow">Production foundation · Neon Auth + PostgreSQL</p>
+              <p className="eyebrow">AI Operations · Control Plane</p>
               <h1>{title}</h1>
               {description ? <p className="page-desc">{description}</p> : null}
             </div>
@@ -129,7 +128,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <section className="auth-brand">
         <Brand />
         <div className="auth-copy">
-          <h2>Agent operations, under human control.</h2>
+          <h2>Agent operations,<br /><em>under human control.</em></h2>
           <p>Review evidence, approve exact drafts and trace every decision before anything leaves the system.</p>
           <div className="auth-points">
             <div className="auth-point"><Icon name="shield" size={18} /> Fail-closed policy, verifier and approval gates</div>
