@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AuthError } from "./auth";
+import { safeDatabaseErrorCode } from "./db";
 import { isDatabaseConfigured } from "./env";
 
 export function databaseNotConfigured() {
@@ -20,8 +21,16 @@ export function apiError(error: unknown) {
       { status: maybe.status },
     );
   }
-  console.error(error);
-  return NextResponse.json({ error: "internal_error", message: "Request failed" }, { status: 500 });
+  const errorCode = safeDatabaseErrorCode(error);
+  console.error(JSON.stringify({ level: "error", message: "api_internal_error", errorCode }));
+  return NextResponse.json(
+    {
+      error: "internal_error",
+      message: errorCode ? `Request failed [${errorCode}]` : "Request failed",
+      errorCode,
+    },
+    { status: 500 },
+  );
 }
 
 export function requireDatabase() {
