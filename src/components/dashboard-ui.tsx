@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+import { buildApprovalPayload, buildDlqRetryPayload, sourceNotice, type ApprovalItem, type DeadLetterItem } from "@/lib/dashboard";
+import { authenticatedFetch } from "@/lib/neon/browser";
+import type { DashboardResource } from "./use-dashboard-data";
+
+export function DataSourceBanner<T>({ resource }: { resource: DashboardResource<T> }) {
+  const notice = sourceNotice({
+    source: resource.source,
+    authenticated: resource.authenticated,
+    databaseConfigured: resource.databaseConfigured,
+    workspaceName: resource.workspaceName,
+    error: resource.source === "database" ? null : resource.error,
+  });
+  return (
+    <div className={`source-banner ${resource.live ? "is-live" : "is-seed"}`} role="status">
+      <strong>{resource.loading ? "Loading" : resource.live ? "Live" : "Seed fallback"}</strong>
+      <span>{notice}</span>
+      <button type="button" className="ghost-button" onClick={resource.refresh} disabled={resource.loading}>
+        Refresh
+      </button>
+    </div>
+  );
+}
+
+export function LoadingCards() {
+  return (
+    <div className="stack" aria-busy="true" aria-label="Loading dashboard data">
+      {[0, 1, 2].map((item) => <div className="card skeleton" key={item} />)}
+    </div>
+  );
+}
+
+export function EmptyState({ title, body }: { title: string; body: string }) {
+  return (
+    <article className="card empty-state">
+      <h2>{title}</h2>
+      <p className="muted">{body}</p>
+    </article>
+  );
+}
+
+async function postJson(path: string, payload: unknown) {
+  const response = await authenticatedFetch(path, { method: "POST", body: JSON.stringify(payload) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message || body.error || `Request failed (${response.status})`);
+  return body;
+}
+
+export function ApprovalActions({ item, live, onDone }: { item: ApprovalItem; live: boolean; onDone: () => void }) {
+  const [busy, setBusy] = useState<"approved" | "rejected" | null>(null);
+  const [message, setMessage] = useState("");
+  const canAct = live && Boolean(buildApprovalPayload(item, "approved"));
+
+  async function act(decision: "approved" | "rejected") {
+    const payload = buildApprovalPayload(item, decision);
+    if (!payload) { setMessage("Exact draft hash is unavailable, so this cannot be decided safely."); return; }
+    setBusy(decision);
+    setMessage("");
+    try {
+      const result = await postJson("/api/approvals", payload);
+      setMessage(decision === "approved"
+        ? `Approved exact draft. Next status: ${result.nextStatus ?? "recorded"}. No real email was sent.`
+        : `Rejected exact draft. Next status: ${result.nextStatus ?? "recorded"}.`);
+      onDone();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Approval action failed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="action-block">
+      <div className="actions">
+        <button type="button" disabled={!canAct || busy !== null} onClick={() => void act("approved")}>
+          {busy === "approved" ? "Approving..." : "Approve exact draft"}
+        </button>
+        <button type="button" className="secondary" disabled={!canAct || busy !== null} onClick={() => void act("rejected")}>
+          {busy === "rejected" ? "Rejecting..." : "Reject"}
+        </button>
+      </div>
+      {!live ? <p className="muted small">Seed fallback is read-only. Sign in with a configured database to decide a live draft.</p> : null}
+      {live && !canAct ? <p className="muted small">Draft ID or exact hash is missing, so actions stay disabled.</p> : null}
+      {message ? <p className="notice-box" role="status">{message}</p> : null}
+    </div>
+  );
+}
+
+export function DlqRetryAction({ item, live, onDone }: { item: DeadLetterItem; live: boolean; onDone: () => void }) {
+  const [reason, setReason] = useState("Safe replay approved from dashboard after review.");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const canAct = live && item.status === "open" && Boolean(buildDlqRetryPayload(item, reason));
+
+  async function retry() {
+    const payload = buildDlqRetryPayload(item, reason);
+    if (!payload) { setMessage("A retry reason is required."); return; }
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await postJson("/api/dlq/retry", payload);
+      setMessage(`Retry approved. Task status: ${result.nextStatus ?? "QUEUED"}. No real email was sent.`);
+      onDone();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "DLQ retry failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="action-block">
+      <label className="field-label">
+        Retry reason
+        <input value={reason} onChange={(event) => setReason(event.target.value)} disabled={!live || busy} />
+      </label>
+      <div className="actions">
+        <button type="button" disabled={!canAct || busy} onClick={() => void retry()}>
+          {busy ? "Approving retry..." : "Approve safe retry"}
+        </button>
+      </div>
+      {!live ? <p className="muted small">Seed fallback is read-only. Sign in with a configured database to retry a live item.</p> : null}
+      {live && item.status !== "open" ? <p className="muted small">This item is {item.status}, so retry is disabled.</p> : null}
+      {message ? <p className="notice-box" role="status">{message}</p> : null}
+    </div>
+  );
+}
