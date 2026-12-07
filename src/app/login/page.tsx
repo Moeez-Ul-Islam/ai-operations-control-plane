@@ -44,6 +44,33 @@ export default function LoginPage() {
     }
   }
 
+  async function forgotPassword() {
+    if (!email.trim()) {
+      setMessage("Enter your email address first, then choose Forgot password.");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("Sending password reset email...");
+    try {
+      const result = await Promise.race([
+        neonClient.auth.requestPasswordReset({
+          email: email.trim(),
+          redirectTo: `${window.location.origin}/reset-password`,
+        }),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Request timed out. Please try again.")), 20000)),
+      ]);
+      if (result.error) {
+        throw new Error(result.error.message || result.error.code || `Password reset request failed (${result.error.status || "unknown status"}).`);
+      }
+      setMessage("If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Password reset request failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="login-shell">
       <section className="card login-card">
@@ -62,6 +89,11 @@ export default function LoginPage() {
             <button type="button" className="secondary" disabled={busy} onClick={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}>
               {mode === "sign-in" ? "Create account" : "Use sign in"}
             </button>
+            {mode === "sign-in" ? (
+              <button type="button" className="secondary" disabled={busy} onClick={forgotPassword}>
+                Forgot password
+              </button>
+            ) : null}
           </div>
         </form>
         {message ? <p className="notice-box">{message}</p> : null}
