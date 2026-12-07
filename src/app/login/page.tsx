@@ -24,7 +24,7 @@ export default function LoginPage() {
         authPromise,
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Request timed out. Please try again.")), 20000)),
       ]) as Awaited<ReturnType<typeof neonClient.auth.signIn.email>>;
-      if (result.error) throw new Error(result.error.message || "Authentication failed.");
+      if (result.error) throw new Error(result.error.message || result.error.code || `Authentication failed (${result.error.status || "unknown status"}).`);
 
       const bootstrap = await authenticatedFetch("/api/workspace/bootstrap", {
         method: "POST",
